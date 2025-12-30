@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>材料进销存财务分析平台</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- 引入xlsx库用于解析Excel文件 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+        }
+        
+        :root {
+            --primary-white: #ffffff;
+            --secondary-white: #f9f9f9;
+            --tertiary-white: #f0f0f0;
+            --primary-black: #121212;
+            --secondary-black: #333333;
+            --accent-color: #4a6fa5;
+            --accent-light: #e3e9f5;
+            --success-color: #34c759;
+            --warning-color: #ff9500;
+            --danger-color: #ff3b30;
+            --info-color: #5ac8fa;
+            --border-radius: 16px;
+            --transition-speed: 0.3s;
+            --shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+            --shadow-light: 0 4px 12px rgba(0, 0, 0, 0.05);
+            --shadow-hover: 0 15px 40px rgba(0, 0, 0, 0.12);
+        }
+        
+        body {
+            background-color: var(--primary-white);
+            color: var(--primary-black);
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        /* 头部样式 */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 25px 0;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--tertiary-white);
+            animation: fadeInDown 0.8s ease-out;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .logo i {
+            font-size: 2.5rem;
+            color: var(--accent-color);
+            background: linear-gradient(135deg, var(--accent-light), #ffffff);
+            padding: 15px;
+            border-radius: 50%;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--tertiary-white);
+        }
+        
+        .logo h1 {
+            font-size: 2.1rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            color: var(--primary-black);
+            background: none;
+        }
+        
+        .logo p {
+            color: var(--secondary-black);
+            font-size: 0.9rem;
+            margin-top: 5px;
+            opacity: 0.8;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+        }
+        
+        /* 按钮样式 */
+        .btn {
+            padding: 12px 28px;
+            border: none;
+            border-radius: var(--border-radius);
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all var(--transition-speed) ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            letter-spacing: 0.3px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-color), #5a7bb5);
+            color: var(--primary-white);
+            box-shadow: var(--shadow);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-hover);
+            background: linear-gradient(135deg, #5a7bb5, var(--accent-color));
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .btn:disabled:hover {
+            transform: none;
+            box-shadow: var(--shadow);
+        }
+        
+        /* 上传区域 */
+        .upload-section {
+            background-color: var(--secondary-white);
+            border-radius: var(--border-radius);
+            padding: 40px;
+            margin-bottom: 40px;
+            text-align: center;
+            border: 2px dashed var(--accent-light);
+            transition: all var(--transition-speed) ease;
+            animation: fadeIn 1s ease-out;
+        }
+        
+        .upload-section:hover {
+            border-color: var(--accent-color);
+            background-color: rgba(227, 233, 245, 0.3);
+        }
+        
+        .upload-section i {
+            font-size: 4rem;
+            color: var(--accent-color);
+            margin-bottom: 20px;
+            opacity: 0.9;
+        }
+        
+        .upload-section h2 {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+            font-weight: 600;
+            color: var(--primary-black);
+        }
+        
+        .upload-section p {
+            color: var(--secondary-black);
+            margin-bottom: 25px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            opacity: 0.8;
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+        
+        .file-input {
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+        
+        .file-label {
+            display: inline-block;
+            padding: 15px 40px;
+            background-color: var(--primary-white);
+            color: var(--accent-color);
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            border: 1.5px solid var(--accent-color);
+            transition: all 0.3s ease;
+            font-weight: 600;
+            box-shadow: var(--shadow-light);
+        }
+        
+        .file-label:hover {
+            background-color: rgba(74, 111, 165, 0.05);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+        
+        .selected-file {
+            margin-top: 15px;
+            color: var(--secondary-black);
+            font-size: 0.9rem;
+            padding: 10px 20px;
+            background-color: var(--tertiary-white);
+            border-radius: 8px;
+            display: inline-block;
+        }
+        
+        /* 指标卡片 */
+        .metrics-section {
+            margin-bottom: 40px;
+            animation: fadeInUp 0.8s ease-out;
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 25px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--primary-black);
+        }
+        
+        .section-title i {
+            color: var(--accent-color);
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+        }
+        
+        .metric-card {
+            background-color: var(--primary-white);
+            border-radius: var(--border-radius);
+            padding: 25px;
+            box-shadow: var(--shadow);
+            transition: all var(--transition-speed) ease;
+            position: relative;
+            overflow: hidden;
+            border-top: 4px solid transparent;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-hover);
+        }
+        
+        .metric-card:nth-child(1) { border-top-color: #5ac8fa; }
+        .metric-card:nth-child(2) { border-top-color: #34c759; }
+        .metric-card:nth-child(3) { border-top-color: #ff9500; }
+        .metric-card:nth-child(4) { border-top-color: #ff3b30; }
+        .metric-card:nth-child(5) { border-top-color: #af52de; }
+        .metric-card:nth-child(6) { border-top-color: #5856d6; }
+        
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(255,255,255,0), transparent);
+            z-index: 0;
+        }
+        
+        .metric-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .metric-title {
+            font-size: 1rem;
+            color: var(--secondary-black);
+            font-weight: 500;
+            opacity: 0.9;
+        }
+        
+        .metric-icon {
+            font-size: 1.8rem;
+            opacity: 0.8;
+        }
+        
+        .metric-value {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+            position: relative;
+            z-index: 1;
+            color: var(--primary-black);
+        }
+        
+        .metric-change {
+            font-size: 0.9rem;
+            color: var(--secondary-black);
+            position: relative;
+            z-index: 1;
+            opacity: 0.8;
+        }
+        
+        /* 图表区域 */
+        .charts-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        @media (max-width: 1100px) {
+            .charts-section {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .chart-container {
+            background-color: var(--primary-white);
+            border-radius: var(--border-radius);
+            padding: 25px;
+            box-shadow: var(--shadow);
+            transition: all var(--transition-speed) ease;
+            border: 1px solid var(--tertiary-white);
+        }
+        
+        .chart-container:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+        }
+        
+        .chart-title {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--primary-black);
+        }
+        
+        .chart-title i {
+            color: var(--accent-color);
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        
+        /* 数据表格区域 */
+        .data-section {
+            background-color: var(--primary-white);
+            border-radius: var(--border-radius);
+            padding: 25px;
+            margin-bottom: 40px;
+            box-shadow: var(--shadow);
+            animation: fadeInUp 1s ease-out;
+            border: 1px solid var(--tertiary-white);
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            margin-top: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--tertiary-white);
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1200px;
+        }
+        
+        .data-table th {
+            background-color: var(--secondary-white);
+            color: var(--primary-black);
+            font-weight: 600;
+            padding: 18px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--tertiary-white);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        .data-table td {
+            padding: 15px;
+            border-bottom: 1px solid var(--tertiary-white);
+            color: var(--secondary-black);
+        }
+        
+        .data-table tr:hover {
+            background-color: rgba(74, 111, 165, 0.05);
+        }
+        
+        .data-table tr:nth-child(even) {
+            background-color: var(--secondary-white);
+        }
+        
+        /* 页脚 */
+        footer {
+            text-align: center;
+            padding: 30px 0;
+            color: var(--secondary-black);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--tertiary-white);
+            margin-top: 40px;
+            opacity: 0.8;
+        }
+        
+        /* 动画效果 */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        /* 加载动画 */
+        .loader {
+            display: none;
+            text-align: center;
+            padding: 60px;
+        }
+        
+        .loader i {
+            font-size: 3.5rem;
+            color: var(--accent-color);
+            margin-bottom: 20px;
+        }
+        
+        .loader p {
+            color: var(--secondary-black);
+            font-size: 1.1rem;
+        }
+        
+        /* 移动端响应式 */
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 20px;
+            }
+            
+            .controls {
+                width: 100%;
+                justify-content: space-between;
+            }
+            
+            .btn {
+                padding: 10px 20px;
+                font-size: 0.85rem;
+            }
+            
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .charts-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .chart-container {
+                padding: 20px;
+            }
+            
+            .upload-section {
+                padding: 30px 20px;
+            }
+            
+            .metric-value {
+                font-size: 1.8rem;
+            }
+        }
+        
+        /* 进度条 */
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background-color: var(--tertiary-white);
+            border-radius: 3px;
+            margin-top: 20px;
+            overflow: hidden;
+            display: none;
+        }
+        
+        .progress {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-color), #5a7bb5);
+            border-radius: 3px;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+        
+        /* 警告消息 */
+        .alert {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .alert-success {
+            background-color: rgba(52, 199, 89, 0.1);
+            border-left: 4px solid var(--success-color);
+            color: var(--secondary-black);
+        }
+        
+        .alert-warning {
+            background-color: rgba(255, 149, 0, 0.1);
+            border-left: 4px solid var(--warning-color);
+            color: var(--secondary-black);
+        }
+        
+        .alert-danger {
+            background-color: rgba(255, 59, 48, 0.1);
+            border-left: 4px solid var(--danger-color);
+            color: var(--secondary-black);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <header>
+            <div class="logo">
+                <i class="fas fa-chart-line"></i>
+                <div>
+                    <h1>材料进销存财务分析平台</h1>
+                    <p>智能洞察 · 数据驱动决策</p>
+                </div>
+            </div>
+            <div class="controls">
+                <button class="btn btn-primary" id="analyzeBtn" disabled>
+                    <i class="fas fa-brain"></i> 一键洞察
+                </button>
+            </div>
+        </header>
+        
+        <!-- 警告消息 -->
+        <div class="alert" id="alertMessage"></div>
+        
+        <!-- 文件上传区域 -->
+        <section class="upload-section">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <h2>上传材料进销存数据文件</h2>
+            <p>支持Excel (.xls, .xlsx) 或 CSV 格式的文件，系统将自动解析并生成财务分析报告</p>
+            
+            <div class="file-input-wrapper">
+                <input type="file" id="fileInput" class="file-input" accept=".xls,.xlsx,.csv">
+                <label for="fileInput" class="file-label">
+                    <i class="fas fa-file-import"></i> 选择文件
+                </label>
+            </div>
+            <div class="selected-file" id="selectedFile">未选择文件</div>
+            
+            <div class="progress-bar" id="progressBar">
+                <div class="progress" id="progress"></div>
+            </div>
+            
+            <p class="pulse" style="margin-top: 20px; color: var(--accent-color);">
+                <i class="fas fa-lightbulb"></i> 选择文件后点击"一键洞察"开始智能分析
+            </p>
+        </section>
+        
+        <!-- 加载指示器 -->
+        <div class="loader" id="loader">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>正在分析数据，请稍候...</p>
+        </div>
+        
+        <!-- 财务指标区域 -->
+        <section class="metrics-section" id="metricsSection" style="display: none;">
+            <h2 class="section-title"><i class="fas fa-chart-bar"></i> 核心财务指标</h2>
+            <div class="metrics-grid" id="metricsGrid">
+                <!-- 动态生成指标卡片 -->
+            </div>
+        </section>
+        
+        <!-- 图表区域 -->
+        <section class="charts-section" id="chartsSection" style="display: none;">
+            <div class="chart-container">
+                <h3 class="chart-title"><i class="fas fa-chart-pie"></i> 各类材料销售额占比</h3>
+                <div class="chart-wrapper">
+                    <canvas id="salesByCategoryChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <h3 class="chart-title"><i class="fas fa-chart-line"></i> 材料毛利率分布</h3>
+                <div class="chart-wrapper">
+                    <canvas id="profitMarginChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <h3 class="chart-title"><i class="fas fa-boxes"></i> 进销存数量对比</h3>
+                <div class="chart-wrapper">
+                    <canvas id="inventoryChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <h3 class="chart-title"><i class="fas fa-money-bill-wave"></i> 采购与销售金额对比</h3>
+                <div class="chart-wrapper">
+                    <canvas id="purchaseVsSalesChart"></canvas>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 数据表格区域 -->
+        <section class="data-section" id="dataSection" style="display: none;">
+            <h2 class="section-title"><i class="fas fa-table"></i> 材料明细数据</h2>
+            <p style="color: var(--secondary-black); margin-bottom: 15px; opacity: 0.8;">共 <span id="rowCount">0</span> 条材料记录</p>
+            <div class="table-container">
+                <table class="data-table" id="dataTable">
+                    <!-- 动态生成表格 -->
+                </table>
+            </div>
+        </section>
+        
+        <!-- 页脚 -->
+        <footer>
+            <p>© 2025 材料进销存财务分析平台 | 数据驱动决策，优化管理效能</p>
+            <p style="margin-top: 10px; font-size: 0.8rem;">本系统仅供内部管理使用</p>
+        </footer>
+    </div>
+    
+    <script>
+        // 全局变量
+        let rawData = [];
+        let processedData = {};
+        let charts = {};
+        
+        // DOM元素
+        const fileInput = document.getElementById('fileInput');
+        const selectedFile = document.getElementById('selectedFile');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loader = document.getElementById('loader');
+        const progressBar = document.getElementById('progressBar');
+        const progress = document.getElementById('progress');
+        const alertMessage = document.getElementById('alertMessage');
+        const metricsSection = document.getElementById('metricsSection');
+        const chartsSection = document.getElementById('chartsSection');
+        const dataSection = document.getElementById('dataSection');
+        const metricsGrid = document.getElementById('metricsGrid');
+        const dataTable = document.getElementById('dataTable');
+        const rowCount = document.getElementById('rowCount');
+        
+        // 文件选择事件
+        fileInput.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                const file = this.files[0];
+                selectedFile.textContent = `已选择文件: ${file.name} (${formatFileSize(file.size)})`;
+                selectedFile.style.color = '#34c759';
+                selectedFile.style.fontWeight = '600';
+                analyzeBtn.disabled = false;
+                
+                // 隐藏之前的结果
+                metricsSection.style.display = 'none';
+                chartsSection.style.display = 'none';
+                dataSection.style.display = 'none';
+                
+                // 显示成功消息
+                showAlert(`已成功加载文件: ${file.name}，点击"一键洞察"开始分析`, 'success');
+            } else {
+                selectedFile.textContent = '未选择文件';
+                selectedFile.style.color = '';
+                selectedFile.style.fontWeight = '';
+                analyzeBtn.disabled = true;
+            }
+        });
+        
+        // 文件大小格式化函数
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        // 显示警告消息
+        function showAlert(message, type = 'success') {
+            alertMessage.textContent = message;
+            alertMessage.className = `alert alert-${type}`;
+            alertMessage.style.display = 'block';
+            
+            // 5秒后自动隐藏
+            setTimeout(() => {
+                alertMessage.style.display = 'none';
+            }, 5000);
+        }
+        
+        // 一键洞察按钮事件
+        analyzeBtn.addEventListener('click', async function() {
+            if (!fileInput.files.length) {
+                showAlert('请先选择数据文件', 'danger');
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            
+            // 显示加载指示器和进度条
+            loader.style.display = 'block';
+            progressBar.style.display = 'block';
+            progress.style.width = '30%';
+            metricsSection.style.display = 'none';
+            chartsSection.style.display = 'none';
+            dataSection.style.display = 'none';
+            
+            try {
+                // 解析文件
+                showAlert(`正在解析文件: ${file.name}...`, 'warning');
+                rawData = await parseFile(file);
+                
+                if (!rawData || rawData.length === 0) {
+                    throw new Error('文件解析失败或文件为空');
+                }
+                
+                progress.style.width = '60%';
+                showAlert(`成功解析 ${rawData.length} 条数据，正在分析...`, 'warning');
+                
+                // 处理数据
+                processData();
+                progress.style.width = '90%';
+                
+                // 显示结果
+                displayMetrics();
+                createCharts();
+                displayDataTable();
+                
+                // 完成进度
+                progress.style.width = '100%';
+                await new Promise(resolve => setTimeout(resolve, 300));
+                
+                // 隐藏加载指示器，显示结果
+                loader.style.display = 'none';
+                progressBar.style.display = 'none';
+                metricsSection.style.display = 'block';
+                chartsSection.style.display = 'block';
+                dataSection.style.display = 'block';
+                
+                showAlert(`分析完成！共分析 ${rawData.length} 条材料记录，${Object.keys(processedData.categoryData || {}).length} 个材料类别`, 'success');
+                
+                // 平滑滚动到指标区域
+                metricsSection.scrollIntoView({ behavior: 'smooth' });
+            } catch (error) {
+                console.error('分析过程中出现错误:', error);
+                showAlert(`分析数据时出现错误: ${error.message}`, 'danger');
+                loader.style.display = 'none';
+                progressBar.style.display = 'none';
+            }
+        });
+        
+        // 解析文件函数
+        async function parseFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    try {
+                        const data = e.target.result;
+                        let result = [];
+                        
+                        // 检查文件类型
+                        if (file.name.endsWith('.csv')) {
+                            // 解析CSV文件
+                            result = parseCSV(data);
+                        } else if (file.name.endsWith('.xls') || file.name.endsWith('.xlsx')) {
+                            // 解析Excel文件
+                            result = parseExcel(data);
+                        } else {
+                            reject(new Error('不支持的文件格式，请上传Excel或CSV文件'));
+                        }
+                        
+                        resolve(result);
+                    } catch (error) {
+                        reject(new Error(`文件解析失败: ${error.message}`));
+                    }
+                };
+                
+                reader.onerror = function() {
+                    reject(new Error('文件读取失败'));
+                };
+                
+                if (file.name.endsWith('.csv')) {
+                    reader.readAsText(file, 'UTF-8');
+                } else {
+                    reader.readAsBinaryString(file);
+                }
+            });
+        }
+        
+        // 解析CSV文件
+        function parseCSV(csvText) {
+            const lines = csvText.split('\n').filter(line => line.trim() !== '');
+            if (lines.length < 2) return [];
+            
+            // 查找真正的表头行 - 跳过标题行
+            let headerRowIndex = 0;
+            for (let i = 0; i < Math.min(5, lines.length); i++) {
+                const line = lines[i];
+                // 查找包含"序号"或"材料名称"的行作为表头
+                if (line.includes('序号') || line.includes('材料名称') || line.includes('材料类型')) {
+                    headerRowIndex = i;
+                    break;
+                }
+            }
+            
+            // 提取表头
+            const headers = parseCSVLine(lines[headerRowIndex]).map(h => h.trim());
+            
+            // 解析数据行
+            const data = [];
+            for (let i = headerRowIndex + 1; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                
+                // 跳过合计行
+                if (line.includes('合计') || line.includes('总计') || line.includes('汇总')) {
+                    continue;
+                }
+                
+                const row = parseCSVLine(line);
+                
+                if (row.length >= headers.length) {
+                    const item = {};
+                    headers.forEach((header, index) => {
+                        let value = row[index] ? row[index].trim() : '';
+                        
+                        // 处理空值
+                        if (value === '' || value === '--' || value === null || value === undefined) {
+                            item[header] = '';
+                            return;
+                        }
+                        
+                        // 尝试转换为数字
+                        const numValue = parseFloat(value.replace(/[^0-9.-]/g, ''));
+                        if (!isNaN(numValue) && value !== '') {
+                            item[header] = numValue;
+                        } else {
+                            item[header] = value;
+                        }
+                    });
+                    
+                    // 检查是否包含必要字段
+                    if (item['材料名称'] || item['序号'] !== undefined) {
+                        data.push(item);
+                    }
+                }
+            }
+            
+            return data;
+        }
+        
+        // 解析CSV行，处理引号内的逗号
+        function parseCSVLine(line) {
+            const result = [];
+            let inQuotes = false;
+            let currentField = '';
+            
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(currentField);
+                    currentField = '';
+                } else {
+                    currentField += char;
+                }
+            }
+            
+            result.push(currentField);
+            return result;
+        }
+        
+        // 解析Excel文件
+        function parseExcel(binaryData) {
+            const workbook = XLSX.read(binaryData, { type: 'binary' });
+            
+            // 获取第一个工作表
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+            
+            // 将工作表转换为二维数组
+            const range = XLSX.utils.decode_range(worksheet['!ref']);
+            const data = [];
+            
+            // 查找表头行 - 跳过前几行（标题行）
+            let headerRowIndex = 0;
+            for (let row = range.s.r; row <= Math.min(range.e.r, 10); row++) {
+                let rowData = [];
+                for (let col = range.s.c; col <= range.e.c; col++) {
+                    const cellAddress = XLSX.utils.encode_cell({ r: row, c: col });
+                    const cell = worksheet[cellAddress];
+                    const cellValue = cell ? cell.v : '';
+                    rowData.push(cellValue);
+                }
+                
+                // 检查这一行是否包含表头关键词
+                const rowString = rowData.join(' ');
+                if (rowString.includes('序号') || rowString.includes('材料名称') || rowString.includes('材料类型')) {
+                    headerRowIndex = row;
+                    break;
+                }
+            }
+            
+            // 提取表头
+            const headers = [];
+            for (let col = range.s.c; col <= range.e.c; col++) {
+                const cellAddress = XLSX.utils.encode_cell({ r: headerRowIndex, c: col });
+                const cell = worksheet[cellAddress];
+                const header = cell ? String(cell.v).trim() : `列${col + 1}`;
+                headers.push(header);
+            }
+            
+            // 提取数据行
+            for (let row = headerRowIndex + 1; row <= range.e.r; row++) {
+                // 跳过空行和合计行
+                const firstCell = XLSX.utils.encode_cell({ r: row, c: 0 });
+                const firstCellValue = worksheet[firstCell] ? String(worksheet[firstCell].v).trim() : '';
+                
+                if (firstCellValue === '' || firstCellValue.includes('合计') || firstCellValue.includes('总计') || firstCellValue === '--') {
+                    continue;
+                }
+                
+                const item = {};
+                let hasData = false;
+                
+                for (let col = range.s.c; col <= range.e.c; col++) {
+                    const cellAddress = XLSX.utils.encode_cell({ r: row, c: col });
+                    const cell = worksheet[cellAddress];
+                    let value = cell ? cell.v : '';
+                    
+                    // 处理空值
+                    if (value === '' || value === '--' || value === null || value === undefined) {
+                        item[headers[col]] = '';
+                        continue;
+                    }
+                    
+                    // 尝试转换为数字
+                    if (typeof value === 'number') {
+                        item[headers[col]] = value;
+                        hasData = true;
+                    } else if (typeof value === 'string') {
+                        const strValue = value.trim();
+                        const numValue = parseFloat(strValue.replace(/[^0-9.-]/g, ''));
+                        if (!isNaN(numValue) && strValue !== '') {
+                            item[headers[col]] = numValue;
+                            hasData = true;
+                        } else {
+                            item[headers[col]] = strValue;
+                            hasData = hasData || strValue !== '';
+                        }
+                    } else {
+                        item[headers[col]] = value;
+                        hasData = true;
+                    }
+                }
+                
+                if (hasData) {
+                    data.push(item);
+                }
+            }
+            
+            return data;
+        }
+        
+        // 处理数据函数 - 动态分析上传的数据
+        function processData() {
+            if (!rawData || rawData.length === 0) {
+                throw new Error('没有可分析的数据');
+            }
+            
+            // 初始化汇总数据
+            processedData = {
+                totalPurchaseQty: 0,
+                totalPurchaseAmount: 0,
+                totalPurchaseReturnQty: 0,
+                totalPurchaseReturnAmount: 0,
+                totalSalesQty: 0,
+                totalSalesAmount: 0,
+                totalSalesReturnQty: 0,
+                totalSalesReturnAmount: 0,
+                categoryData: {}
+            };
+            
+            // 定义字段映射，处理不同的列名
+            const fieldMappings = {
+                purchaseQty: ['采购入库量', '入库量', '采购数量', '入库数量'],
+                purchaseAmount: ['入库金额', '采购金额', '入库总金额'],
+                purchaseReturnQty: ['采购退货量', '退货量'],
+                purchaseReturnAmount: ['退货金额', '采购退货金额'],
+                salesQty: ['销售出库量', '出库量', '销售数量', '出库数量'],
+                salesAmount: ['出库金额', '销售金额', '销售总金额'],
+                salesReturnQty: ['销售退库量', '退库量'],
+                salesReturnAmount: ['退库金额', '销售退货金额'],
+                purchasePrice: ['最新入库单价', '入库单价', '单价', '采购单价'],
+                salesPrice: ['最新出库单价', '出库单价', '销售单价'],
+                category: ['材料类型', '类型', '类别'],
+                name: ['材料名称', '名称', '品名']
+            };
+            
+            // 查找实际列名
+            const findColumnName = (possibleNames) => {
+                for (const name of possibleNames) {
+                    if (rawData[0] && rawData[0][name] !== undefined) {
+                        return name;
+                    }
+                }
+                return possibleNames[0]; // 返回第一个作为默认
+            };
+            
+            const purchaseQtyCol = findColumnName(fieldMappings.purchaseQty);
+            const purchaseAmountCol = findColumnName(fieldMappings.purchaseAmount);
+            const purchaseReturnQtyCol = findColumnName(fieldMappings.purchaseReturnQty);
+            const purchaseReturnAmountCol = findColumnName(fieldMappings.purchaseReturnAmount);
+            const salesQtyCol = findColumnName(fieldMappings.salesQty);
+            const salesAmountCol = findColumnName(fieldMappings.salesAmount);
+            const salesReturnQtyCol = findColumnName(fieldMappings.salesReturnQty);
+            const salesReturnAmountCol = findColumnName(fieldMappings.salesReturnAmount);
+            const purchasePriceCol = findColumnName(fieldMappings.purchasePrice);
+            const salesPriceCol = findColumnName(fieldMappings.salesPrice);
+            const categoryCol = findColumnName(fieldMappings.category);
+            const nameCol = findColumnName(fieldMappings.name);
+            
+            // 遍历数据计算汇总
+            rawData.forEach(item => {
+                // 确保数值类型
+                const purchaseQty = parseFloat(item[purchaseQtyCol] || 0) || 0;
+                const purchaseAmount = parseFloat(item[purchaseAmountCol] || 0) || 0;
+                const purchaseReturnQty = parseFloat(item[purchaseReturnQtyCol] || 0) || 0;
+                const purchaseReturnAmount = parseFloat(item[purchaseReturnAmountCol] || 0) || 0;
+                const salesQty = parseFloat(item[salesQtyCol] || 0) || 0;
+                const salesAmount = parseFloat(item[salesAmountCol] || 0) || 0;
+                const salesReturnQty = parseFloat(item[salesReturnQtyCol] || 0) || 0;
+                const salesReturnAmount = parseFloat(item[salesReturnAmountCol] || 0) || 0;
+                const purchasePrice = parseFloat(item[purchasePriceCol] || 0) || 0;
+                const salesPrice = parseFloat(item[salesPriceCol] || 0) || 0;
+                
+                // 采购数据
+                processedData.totalPurchaseQty += purchaseQty;
+                processedData.totalPurchaseAmount += purchaseAmount;
+                processedData.totalPurchaseReturnQty += purchaseReturnQty;
+                processedData.totalPurchaseReturnAmount += purchaseReturnAmount;
+                
+                // 销售数据
+                processedData.totalSalesQty += salesQty;
+                processedData.totalSalesAmount += salesAmount;
+                processedData.totalSalesReturnQty += salesReturnQty;
+                processedData.totalSalesReturnAmount += salesReturnAmount;
+                
+                // 按类别汇总
+                const category = item[categoryCol] || '未分类';
+                const materialName = item[nameCol] || '未命名';
+                
+                if (!processedData.categoryData[category]) {
+                    processedData.categoryData[category] = {
+                        salesAmount: 0,
+                        purchaseAmount: 0,
+                        salesQty: 0,
+                        purchaseQty: 0,
+                        profit: 0,
+                        items: []
+                    };
+                }
+                
+                // 计算该项利润
+                const cost = salesQty * purchasePrice;
+                const revenue = salesAmount;
+                const profit = revenue - cost;
+                
+                processedData.categoryData[category].salesAmount += revenue;
+                processedData.categoryData[category].purchaseAmount += purchaseAmount;
+                processedData.categoryData[category].salesQty += salesQty;
+                processedData.categoryData[category].purchaseQty += purchaseQty;
+                processedData.categoryData[category].profit += profit;
+                
+                // 保存明细项
+                processedData.categoryData[category].items.push({
+                    name: materialName,
+                    salesAmount: revenue,
+                    purchaseAmount: purchaseAmount,
+                    salesQty: salesQty,
+                    purchaseQty: purchaseQty,
+                    profit: profit,
+                    purchasePrice: purchasePrice,
+                    salesPrice: salesPrice
+                });
+            });
+            
+            // 计算净销售额和净销售数量
+            processedData.netSalesAmount = processedData.totalSalesAmount - processedData.totalSalesReturnAmount;
+            processedData.netSalesQty = processedData.totalSalesQty - processedData.totalSalesReturnQty;
+            
+            // 计算净采购金额和数量
+            processedData.netPurchaseAmount = processedData.totalPurchaseAmount - processedData.totalPurchaseReturnAmount;
+            processedData.netPurchaseQty = processedData.totalPurchaseQty - processedData.totalPurchaseReturnQty;
+            
+            // 估算销售成本（基于采购价格和销售数量的乘积）
+            // 使用加权平均采购价
+            const totalPurchaseValue = processedData.totalPurchaseAmount;
+            const totalPurchaseQuantity = processedData.totalPurchaseQty;
+            const avgPurchasePrice = totalPurchaseQuantity > 0 ? totalPurchaseValue / totalPurchaseQuantity : 0;
+            
+            processedData.avgPurchasePrice = avgPurchasePrice;
+            processedData.costOfGoodsSold = processedData.totalSalesQty * avgPurchasePrice;
+            
+            // 计算净利润
+            processedData.netProfit = processedData.netSalesAmount - processedData.costOfGoodsSold;
+            
+            // 计算利润率
+            processedData.profitMargin = processedData.netSalesAmount > 0 ? 
+                (processedData.netProfit / processedData.netSalesAmount) * 100 : 0;
+            
+            // 计算采购退货率
+            processedData.purchaseReturnRate = processedData.totalPurchaseAmount > 0 ? 
+                (processedData.totalPurchaseReturnAmount / processedData.totalPurchaseAmount) * 100 : 0;
+            
+            // 计算销售退货率
+            processedData.salesReturnRate = processedData.totalSalesAmount > 0 ? 
+                (processedData.totalSalesReturnAmount / processedData.totalSalesAmount) * 100 : 0;
+            
+            // 计算期末库存
+            processedData.endingInventoryQty = processedData.totalPurchaseQty - processedData.totalPurchaseReturnQty - 
+                                              processedData.totalSalesQty + processedData.totalSalesReturnQty;
+            
+            // 计算各类别利润率
+            for (const category in processedData.categoryData) {
+                const catData = processedData.categoryData[category];
+                catData.profitMargin = catData.salesAmount > 0 ? (catData.profit / catData.salesAmount) * 100 : 0;
+            }
+        }
+        
+        // 显示财务指标
+        function displayMetrics() {
+            metricsGrid.innerHTML = '';
+            
+            const metrics = [
+                {
+                    title: '净销售额',
+                    value: `¥${processedData.netSalesAmount.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+                    icon: 'fas fa-money-bill-wave',
+                    description: '销售出库金额 - 销售退货金额'
+                },
+                {
+                    title: '净利润',
+                    value: `¥${processedData.netProfit.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+                    icon: 'fas fa-chart-line',
+                    description: '销售收入 - 销售成本'
+                },
+                {
+                    title: '净出库数量',
+                    value: processedData.netSalesQty.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                    icon: 'fas fa-box-open',
+                    description: '销售出库数量 - 销售退货数量'
+                },
+                {
+                    title: '整体利润率',
+                    value: `${processedData.profitMargin.toFixed(2)}%`,
+                    icon: 'fas fa-percentage',
+                    description: '净利润 ÷ 净销售额'
+                },
+                {
+                    title: '采购退货率',
+                    value: `${processedData.purchaseReturnRate.toFixed(2)}%`,
+                    icon: 'fas fa-undo',
+                    description: '采购退货金额 ÷ 采购总金额'
+                },
+                {
+                    title: '销售退货率',
+                    value: `${processedData.salesReturnRate.toFixed(2)}%`,
+                    icon: 'fas fa-exchange-alt',
+                    description: '销售退货金额 ÷ 销售总金额'
+                }
+            ];
+            
+            metrics.forEach(metric => {
+                const metricCard = document.createElement('div');
+                metricCard.className = 'metric-card';
+                
+                metricCard.innerHTML = `
+                    <div class="metric-header">
+                        <div class="metric-title">${metric.title}</div>
+                        <div class="metric-icon"><i class="${metric.icon}"></i></div>
+                    </div>
+                    <div class="metric-value">${metric.value}</div>
+                    <div class="metric-change">
+                        <span style="font-size: 0.8rem; color: var(--secondary-black); opacity: 0.7;">${metric.description}</span>
+                    </div>
+                `;
+                
+                metricsGrid.appendChild(metricCard);
+            });
+        }
+        
+        // 创建图表
+        function createCharts() {
+            // 销毁现有的图表
+            if (charts.salesByCategoryChart) charts.salesByCategoryChart.destroy();
+            if (charts.profitMarginChart) charts.profitMarginChart.destroy();
+            if (charts.inventoryChart) charts.inventoryChart.destroy();
+            if (charts.purchaseVsSalesChart) charts.purchaseVsSalesChart.destroy();
+            
+            // 准备数据
+            const categories = Object.keys(processedData.categoryData);
+            const salesByCategory = categories.map(cat => processedData.categoryData[cat].salesAmount);
+            const profitByCategory = categories.map(cat => processedData.categoryData[cat].profit);
+            const profitMargins = categories.map(cat => processedData.categoryData[cat].profitMargin || 0);
+            
+            // 彩色调色板
+            const colorPalette = [
+                '#5ac8fa', '#34c759', '#ff9500', '#ff3b30', '#af52de',
+                '#5856d6', '#007aff', '#ff2d55', '#8e8e93', '#32d74b'
+            ];
+            
+            // 1. 各类材料销售额占比饼图
+            const salesByCategoryCtx = document.getElementById('salesByCategoryChart').getContext('2d');
+            charts.salesByCategoryChart = new Chart(salesByCategoryCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        data: salesByCategory,
+                        backgroundColor: colorPalette,
+                        borderColor: '#ffffff',
+                        borderWidth: 2,
+                        hoverOffset: 15
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                color: '#333333',
+                                font: {
+                                    size: 12
+                                },
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ¥${value.toLocaleString()} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '60%'
+                }
+            });
+            
+            // 2. 材料毛利率分布条形图
+            const profitMarginCtx = document.getElementById('profitMarginChart').getContext('2d');
+            charts.profitMarginChart = new Chart(profitMarginCtx, {
+                type: 'bar',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        label: '毛利率 (%)',
+                        data: profitMargins,
+                        backgroundColor: categories.map((_, i) => colorPalette[i]),
+                        borderColor: '#ffffff',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: '#666666',
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#666666'
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `毛利率: ${context.raw.toFixed(2)}%`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // 3. 进销存数量对比条形图
+            const inventoryCtx = document.getElementById('inventoryChart').getContext('2d');
+            charts.inventoryChart = new Chart(inventoryCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['采购入库', '采购退货', '销售出库', '销售退库', '期末库存'],
+                    datasets: [{
+                        label: '数量',
+                        data: [
+                            processedData.totalPurchaseQty,
+                            processedData.totalPurchaseReturnQty,
+                            processedData.totalSalesQty,
+                            processedData.totalSalesReturnQty,
+                            processedData.endingInventoryQty
+                        ],
+                        backgroundColor: ['#5ac8fa', '#ff9500', '#34c759', '#ff3b30', '#af52de'],
+                        borderColor: '#ffffff',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: '#666666',
+                                callback: function(value) {
+                                    return value.toLocaleString();
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#666666'
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.label}: ${context.raw.toLocaleString()}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // 4. 采购与销售金额对比条形图
+            const purchaseVsSalesCtx = document.getElementById('purchaseVsSalesChart').getContext('2d');
+            charts.purchaseVsSalesChart = new Chart(purchaseVsSalesCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['采购金额', '销售金额', '净利润'],
+                    datasets: [{
+                        label: '金额 (元)',
+                        data: [
+                            processedData.totalPurchaseAmount,
+                            processedData.totalSalesAmount,
+                            processedData.netProfit
+                        ],
+                        backgroundColor: ['#5ac8fa', '#34c759', '#ff9500'],
+                        borderColor: '#ffffff',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: '#666666',
+                                callback: function(value) {
+                                    return '¥' + value.toLocaleString();
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#666666'
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `¥${context.raw.toLocaleString()}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 显示数据表格
+        function displayDataTable() {
+            dataTable.innerHTML = '';
+            rowCount.textContent = rawData.length;
+            
+            // 创建表头 - 使用实际数据的列名
+            const thead = document.createElement('thead');
+            const headerRow = document.createElement('tr');
+            
+            if (rawData.length > 0) {
+                // 获取所有可能的列名
+                const allHeaders = new Set();
+                rawData.forEach(item => {
+                    Object.keys(item).forEach(key => allHeaders.add(key));
+                });
+                
+                // 选择要显示的列（排除空列）
+                const headers = Array.from(allHeaders).filter(header => 
+                    header && header.trim() !== '' && 
+                    !header.includes('导出时间') && 
+                    !header.includes('材料列表')
+                );
+                
+                // 如果列太多，只显示前15列
+                const displayHeaders = headers.slice(0, 15);
+                
+                displayHeaders.forEach(header => {
+                    const th = document.createElement('th');
+                    th.textContent = header;
+                    headerRow.appendChild(th);
+                });
+                
+                thead.appendChild(headerRow);
+                dataTable.appendChild(thead);
+                
+                // 创建表体
+                const tbody = document.createElement('tbody');
+                rawData.forEach(item => {
+                    const row = document.createElement('tr');
+                    
+                    displayHeaders.forEach(header => {
+                        const td = document.createElement('td');
+                        let value = item[header] !== undefined ? item[header] : '';
+                        
+                        // 格式化数值
+                        if (typeof value === 'number') {
+                            if (header.includes('金额') || header.includes('单价')) {
+                                td.textContent = '¥' + value.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            } else {
+                                td.textContent = value.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            }
+                        } else {
+                            td.textContent = value;
+                        }
+                        
+                        row.appendChild(td);
+                    });
+                    
+                    tbody.appendChild(row);
+                });
+                
+                dataTable.appendChild(tbody);
+            } else {
+                const tbody = document.createElement('tbody');
+                const row = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 10;
+                td.textContent = '没有数据可显示';
+                td.style.textAlign = 'center';
+                td.style.padding = '40px';
+                td.style.color = 'var(--secondary-black)';
+                row.appendChild(td);
+                tbody.appendChild(row);
+                dataTable.appendChild(tbody);
+            }
+        }
+        
+        // 初始化页面
+        function init() {
+            // 设置分析按钮初始状态
+            analyzeBtn.disabled = true;
+            
+            // 添加页面加载完成的动画
+            document.querySelectorAll('.metric-card, .chart-container, .upload-section').forEach(el => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(20px)';
+            });
+            
+            setTimeout(() => {
+                document.querySelectorAll('.metric-card, .chart-container, .upload-section').forEach(el => {
+                    el.style.transition = 'opacity 0.8s ease, transform 0.8s ease';
+                    el.style.opacity = '1';
+                    el.style.transform = 'translateY(0)';
+                });
+            }, 300);
+        }
+        
+        // 页面加载完成后初始化
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
